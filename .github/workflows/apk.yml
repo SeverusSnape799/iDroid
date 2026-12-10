@@ -26,14 +26,23 @@ permissions:
 
 jobs:
   build:
-    runs-on: xcode-27
-    timeout-minutes: 120
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    # A fork's build: GitHub's own Mac in place of the project's runner, with its newest Xcode.
+    runs-on: macos-26
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # all of the history and its tags: the app's version (scripts/build-apk.sh)
+
+      - name: Xcode, NDK 29, Android 36 and Ninja
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Using $XCODE"
+          echo "DEVELOPER_DIR=$XCODE/Contents/Developer" >> "$GITHUB_ENV"
+          SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "ndk;29.0.14206865" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          command -v ninja || brew install ninja
 
       - name: Toolchains
         run: |
